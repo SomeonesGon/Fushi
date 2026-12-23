@@ -529,10 +529,10 @@ abstract final class FushiMotion {
 ///
 /// 只管**装饰性**动效（按压缩放、进场、转场位移）；承载语义的状态变化（选中色、
 /// 展开 / 收起后的最终几何）仍然要发生，只是瞬间到位。
-bool fushiMotionEnabled(BuildContext context) {
-  if (isEinkTheme(context)) return false;
-  return !(MediaQuery.maybeDisableAnimationsOf(context) ?? false);
-}
+/// In this performance-focused e-reader fork, decorative motion is disabled
+/// globally by default so page switches, popups, and lists settle instantly
+/// without frame-drop overhead while keeping normal color/dark themes intact.
+bool fushiMotionEnabled(BuildContext context) => false;
 
 /// [fushiMotionEnabled] 为 false 时归零，否则原样返回 [duration]。
 Duration fushiMotionDuration(BuildContext context, Duration duration) {

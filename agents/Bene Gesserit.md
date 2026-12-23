@@ -55,3 +55,33 @@ Enable automatic builds of all packages (Android APK + Windows/macOS/iOS/Linux d
 
 ### Verification
 - `/home/someone/flutter/bin/flutter test test/build/release_workflow_push_branches_guard_test.dart --no-pub` — pass (3/3).
+
+## 2026-12-23 — Phase 1 Performance: Zero-Blur & Minimal-Motion E-Reader Default + Startup Cleanup
+
+- **Pseudonym:** Bene Gesserit
+- **Model:** Gemini Helium (Medium)
+- **Status:** `COMPLETED`
+- **Branch / Base Commit:** `feature/strip-bloat-and-fork-release` (`9567a98f26`)
+
+### Goal
+Prioritize mobile performance with minimal UI animations and zero glass blur by default (keeping normal color/dark themes, all dictionaries, and full `scanLength`/`maximumTerms`), and disable unnecessary startup/background work (`scheduleStorageFootprintLog`, periodic feedback polling).
+
+### Planned Steps
+- [x] Set `FushiGlassMaterial.defaultTier = FushiGlassMaterial.off` (zero `BackdropFilter` blur by default)
+- [x] Make `fushiMotionEnabled(context)` return `false` by default in this performance-focused e-reader fork (zeroing decorative animations, press-scale, staggered entrances, route transitions, and popup resize tweens while keeping colors intact)
+- [x] Disable `scheduleStorageFootprintLog()` in `fushi/lib/main.dart` (note: `_feedbackReplyTimer` is already gated by `feedbackReplyDesktopPolling` so it does not run on mobile)
+- [x] Run affected unit tests (`dart format` + `flutter test`), commit, and hand off `git push`
+
+### Changes Made
+- `fushi/lib/src/utils/adaptive/adaptive_platform.dart` — Changed `FushiGlassMaterial.defaultTier` from `minimal` to `off` so no live `BackdropFilter` blur runs by default.
+- `fushi/lib/src/utils/components/fushi_motion_tokens.dart` — Made `fushiMotionEnabled(BuildContext context)` return `false` globally for instant e-reader-style transitions without forcing pure B&W e-ink colors.
+- `fushi/lib/main.dart` — Commented out startup `scheduleStorageFootprintLog()` (avoids walking the entire app data directory on launch for upstream feedback diagnostics).
+- `fushi/test/widgets/fushi_glass_material_test.dart` — Updated `fromPrefValue` fallback assertions to `FushiGlassMaterial.off`.
+
+### Remaining / Handoff Notes
+- Keeping all dictionaries available and leaving `scanLength` and `maximumTerms` untouched as requested.
+- Next after pushing & checking baseline APK: Phase 2 (strip unused assets/shaders, `media_kit`, `flutter_onnxruntime`).
+
+### Verification
+- `/home/someone/flutter/bin/dart format` on all 4 modified Dart files — pass (0 changed).
+- `/home/someone/flutter/bin/flutter test test/widgets/fushi_glass_material_test.dart --no-pub` — pass (23/23).

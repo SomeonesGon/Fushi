@@ -66,7 +66,8 @@ enum FushiGlassMaterial {
   premium;
 
   /// 偏好 `glass_quality` 缺省 / 读不懂时的档位。
-  static const FushiGlassMaterial defaultTier = FushiGlassMaterial.minimal;
+  /// This fork prioritizes mobile performance / e-reader responsiveness: default to off.
+  static const FushiGlassMaterial defaultTier = FushiGlassMaterial.off;
 
   /// 偏好值（`glass_quality`，存枚举名）→ 枚举；缺省 / 未知值回落 [defaultTier]。
   static FushiGlassMaterial fromPrefValue(String? value) {

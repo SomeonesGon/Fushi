@@ -964,7 +964,9 @@ Future<void> _initialiseMain(
       SrsOpLedger.onHeavy = (String line) =>
           ErrorLogService.instance.logDiagnostic('SrsOpLedger.heavy', line);
       // 同一 bug：启动后在后台量一遍 App 数据根的目录 / 大文件分项，记进诊断日志随反馈上传。
-      scheduleStorageFootprintLog();
+      // Disabled in this performance-focused fork to avoid walking the app data
+      // directory on every startup for upstream feedback diagnostics.
+      // scheduleStorageFootprintLog();
       // 已死进程留在专属临时根里的会话、桌面旧版本留在共享临时目录里的固定名目录清一次。
       scheduleScratchRootSweep();
       // 闪退报告（crash_report.dart）：上次是崩溃 / 异常退出就记进待报，下次问用户要不要

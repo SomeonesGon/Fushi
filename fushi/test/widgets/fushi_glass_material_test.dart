@@ -64,25 +64,16 @@ void main() {
       .widgetList<BackdropFilter>(find.byType(BackdropFilter))
       .any((BackdropFilter f) => f.filter is ImageFilter);
 
-  test('fromPrefValue parses tier names and falls back to minimal', () {
+  test('fromPrefValue parses tier names and falls back to off', () {
     for (final FushiGlassMaterial tier in FushiGlassMaterial.values) {
       expect(FushiGlassMaterial.fromPrefValue(tier.name), tier);
     }
-    expect(FushiGlassMaterial.defaultTier, FushiGlassMaterial.minimal);
-    expect(FushiGlassMaterial.fromPrefValue(null), FushiGlassMaterial.minimal);
-    expect(
-      FushiGlassMaterial.fromPrefValue('bogus'),
-      FushiGlassMaterial.minimal,
-    );
+    expect(FushiGlassMaterial.defaultTier, FushiGlassMaterial.off);
+    expect(FushiGlassMaterial.fromPrefValue(null), FushiGlassMaterial.off);
+    expect(FushiGlassMaterial.fromPrefValue('bogus'), FushiGlassMaterial.off);
     // 旧键 glass_material 的取值（frosted / liquid）不是档位名，不得误命中。
-    expect(
-      FushiGlassMaterial.fromPrefValue('frosted'),
-      FushiGlassMaterial.minimal,
-    );
-    expect(
-      FushiGlassMaterial.fromPrefValue('liquid'),
-      FushiGlassMaterial.minimal,
-    );
+    expect(FushiGlassMaterial.fromPrefValue('frosted'), FushiGlassMaterial.off);
+    expect(FushiGlassMaterial.fromPrefValue('liquid'), FushiGlassMaterial.off);
   });
 
   test('only standard and premium take the shader path', () {
