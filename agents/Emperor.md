@@ -31,6 +31,10 @@ Continue and complete Harkonnen's task: keep only the book reader, Google Drive 
 ### Remaining / Handoff Notes
 - `just_audio` is intentionally kept for dictionary and Anki card audio playback; `fushi_music` is kept as it is used by `tracking_plugin_engine.dart`, `corpus_documents.dart`, and `tts_channel.dart`.
 - `native/galgame_hook/` and remaining `galgame_*` / `media/{video,music,manga,audiobook}` files are gated off via `ModuleId` and stubbed at heavy plugin boundaries (`flutter_webrtc`, `ffmpeg_kit_next_flutter`, `flutter_gpu`); full file-level deletion of all 200+ cross-referenced Dart files was avoided to keep `reader_fushi`, `app_model`, `sync`, and `fushi_engine` intact.
+- **Next steps for handoff:**
+  1. Trigger **Build Release APK** (`.github/workflows/release.yml`) via `workflow_dispatch` on `feature/strip-bloat-and-fork-release` (e.g. `channel: debug`, `build_only: true`) or merge into `develop` to verify the Android APK build in CI.
+  2. Signing secrets (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`) have been configured by the owner for upgradeable APK builds.
+  3. Optional further size reduction if needed after inspecting the built APK: strip `media_kit` / `media_kit_libs_video` (`libmpv` + `bluray-menu` jars) and `flutter_onnxruntime` / `fushi_asr_*`.
 
 ### Verification
 - `flutter pub get` — pass (dropped 9 unused packages: `dart_webrtc`, `data_assets`, `ffmpeg_kit_next_flutter`, `ffmpeg_kit_next_flutter_platform_interface`, `flutter_gpu`, `flutter_gpu_shaders`, `flutter_webrtc`, `logger`, `webrtc_interface`).
