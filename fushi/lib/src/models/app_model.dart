@@ -4227,47 +4227,7 @@ class AppModel
     _startLibraryEnrichment(session);
     _startManagedFileKeeper(session);
     _installMediaServerRouteFailover(session);
-    // 服务器曲目的离线副本（v175）：进程内索引跟着表走，播放项据此换成本地文件。
-    // 单例的表订阅绑的是这一代连接：本代关闭时撤掉，下一代重新 attach。
-    session.own<MusicServerDownloadIndex>(
-      () => MusicServerDownloadIndex.instance..attach(session.database),
-      (MusicServerDownloadIndex index) => index.detach(session.database),
-      label: 'MusicServerDownloadIndex.attach',
-    );
-    // 服务器曲目离线 / 配置删了时没送达的播放与收藏（v176 补发队列）：「连不上」的判据补上
-    // Jellyfin 传输层自己的异常；补发时找当前配置的 Jellyfin / Subsonic。
-    musicServerUnreachable = (Object e) =>
-        e is JellyfinTransportException || musicServerReportUnreachable(e);
-    session.own<MusicServerOfflineQueue>(
-      () => MusicServerOfflineQueue.instance
-        ..attach(
-          session.database,
-          browsers: () async => <MusicServerBrowser>[
-            for (final MusicServerBinding b in (await loadMusicServerBindings(
-              this,
-            )).values)
-              b.browser,
-          ],
-        )
-        ..onFavoriteApplied = (String serverId, String itemId, bool fav) =>
-            MusicServerFavoriteStore.instance.confirm(
-              serverId,
-              MusicServerItemKind.track,
-              itemId,
-              fav,
-            ),
-      (MusicServerOfflineQueue queue) => queue.detach(session.database),
-      label: 'MusicServerOfflineQueue.attach',
-    );
-    // 音乐来源扫完 → 缺 ReplayGain 标签的曲目进后台 EBU R128 测量（设计 §7.3）。
-    // 同时把还没有 MV 的本机曲目和附近的视频 / 蓝光流做一轮声纹匹配（只对没对过的）。
-    onMusicSourceScanned = () {
-      unawaited(musicHost.musicLoudness.schedule());
-      unawaited(musicHost.musicVideoAutoMatch.schedule());
-    };
-    // 游戏来源扫完 → 游戏库缓存重载 + 新游戏后台补封面（反馈 9Rm_8JEkGM）。
-    onGameSourceScanned = (List<String> created) =>
-        unawaited(adoptSourceScannedGames(galgameRepo, created));
+    // Stripped fork: music and game background services/hooks are disabled.
     // 来源扫描给视频 / 有声书挑外挂字幕按 app 的首选字幕语言排序。
     appScanSubtitleLanguagePreference = () => preferredSubtitleLanguageTag;
 
@@ -4410,41 +4370,15 @@ class AppModel
     // 下载根的唯一取值口：在线漫画书架、音乐插件下载等不经 AppModel 的消费方
     // 都从 [DownloadRoot.current] 拿当前下载布局（「下载」设置里那一个目录）。
     DownloadRoot.install(downloadCenter.currentDownloadLayout);
-    // 导入 / 归组后的合集 AI 排序（自动路径）按偏好里的 AI 指派决定发不发请求；
-    // 每次现取，设置页改了立即生效。弹窗进程不装，自动路径在那边是 no-op。
-    installCollectionAiOrderSettings(loadedPrefs);
     // iOS「播放学习语音时压低其他音频」：开播时现取。
     learningAudioDuckingEnabledReader = () => effectiveLearningAudioDucking(
       SettingApplicabilityInputs(modules: moduleVisibility, prefs: loadedPrefs),
       loadedPrefs.get(kLearningAudioDuckOthersPref),
     );
-    // 音乐列表 / 网格的「色块 / 列表」样式记忆（按视图种类分键）读写这份仓库。
-    MusicViewStyleStore.instance.bind(loadedPrefs);
     LibrarySectionHistory.bind(loadedPrefs);
     // 库页 / 更新中心等共用的二级页签：没有显式顺序存储时读写这份偏好。
     sectionTabOrderAppFallback = _appSectionTabOrderStore;
-    // 「互联主机」AI 提供商的客户端出口：按 hostId 找已配对主机、经它的鉴权通道转发
-    // （弹窗进程不装：那边没有 AI 功能入口）。
-    aiRelayTransport = AppAiRelayTransport(SyncRepository(_database));
-    // AI 整理库「导入后自动整理」（spec 2026-10-20 §10.2）：同一处装配，弹窗 /
-    // 悬浮词典进程不经 initialise()，那边自动路径是 no-op。
-    installLibraryOrganizeAutomatic(
-      LibraryOrganizeAutoHost(
-        db: _database,
-        prefs: loadedPrefs,
-        nameLanguage: () => appLocale.toLanguageTag(),
-      ),
-    );
-    // AI 库管家自动路径（spec 2026-11-18 §9，默认关，用户自己打开后才跑）：开着时
-    // 接管上面那套自动整理的触发点（scheduleAutomaticLibraryOrganize 内部转交）。
-    // 编排器经进程级操作上下文拿操作目录，根组件登记前那几次触发什么都不做。
-    installLibraryCurateAutomatic(
-      LibraryCurateAutoHost(
-        settings: loadedPrefs,
-        autoOn: () => prefsRepo.libraryCurateAuto,
-        aiModuleEnabled: () => isAiModuleEnabled(moduleVisibility),
-      ),
-    );
+    // Stripped fork: AI order/organize/curate/relay hosts are disabled.
     // Anki 制卡设置的存储换成 Drift（并把 SharedPreferences 旧值一次性搬过来），
     // 再做依赖它的后端选择（[PlatformServices.init] 读设置选 AnkiConnect / 同步
     // 客户端）。两步都必须早于下面任何 loadSettings（ensureDefaultProfile 会快照

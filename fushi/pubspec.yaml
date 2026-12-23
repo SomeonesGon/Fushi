@@ -75,14 +75,6 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
-  # 真 3D 渲染（全屏歌词「镜台」）：Impeller 之上的 Flutter GPU。五端的启用开关见
-  # windows/runner/main.cpp、linux/runner、AndroidManifest、Info.plist。
-  # 着色器包由 hook/build.dart 经 flutter_gpu_shaders 调引擎自带 impellerc 编出
-  # （与引擎版本绑定，不入库），产物 build/shaderbundles/*.shaderbundle 登记在下方 assets。
-  flutter_gpu:
-    sdk: flutter
-  flutter_gpu_shaders: ^0.5.2
-  hooks: ^2.0.0
   vector_math: ^2.1.4
   fushi_core:
     path: ../packages/fushi_core
@@ -160,12 +152,6 @@ dependencies:
   # 凭据保险库的数据密钥（lib/src/media/music/plugin/music_plugin_vault_key.dart）。Windows
   # 不用它（保险库密钥在 Rust 侧走 DPAPI）。钉确定版本：密钥存取语义变了会让所有插件掉登录。
   flutter_secure_storage: 10.3.4
-  # WebRTC 游戏串流（Windows 主机；五端都可当接收端）。
-  # 钉精确版本，不用 caret：WGC 客户区采集的入口只在
-  # ci/patches/hosted/flutter_webrtc-1.6.2+hotfix.3/ 那份补丁里，而补丁目录按
-  # 精确版本命名、apply-patches.sh 对目标缺失只打一行 WARNING 不判红。约束一旦
-  # 漂到 1.6.3 就是「编译照过、运行时零帧」。升版本时同步改补丁目录名。
-  flutter_webrtc: 1.6.2+hotfix.3
   flutter_staggered_grid_view: ^0.7.0
   fluttertoast: ^8.2.1
   drift: ">=2.33.0 <2.34.0"
@@ -235,10 +221,6 @@ dependencies:
   media_kit: ^1.2.6
   media_kit_video: ^2.0.1
   media_kit_libs_video: ^1.0.7
-  # 移动端 ffmpeg：统一 FFmpeg（tool/ffmpeg-unified，FFmpeg 9.0.1）的进程内命令
-  # 运行器 FFmpegKitNext。播放器 libmpv 链接同一份 FFmpeg 库，制卡与播放能力一致。
-  # vendored 包见根 pubspec 的 dependency_overrides（third_party/ffmpeg_kit_next_flutter）。
-  ffmpeg_kit_next_flutter: ^9.0.0
   web_socket_channel: ^3.0.0
   # 移动端（Android / iOS）ONNX Runtime 插件后端；桌面三端走 fushi_asr_onnx_ffi（见上）。
   # vendored fork 只保留移动端平台，见 third_party/flutter_onnxruntime/PATCHES.md。
@@ -347,9 +329,6 @@ flutter:
     # 内置追踪插件（Bangumi）打好的包；源码在仓库根 plugins/tracking/bangumi/，
     # 与包不一致时 test/build/bundled_tracking_plugin_asset_guard_test.dart 判红。
     - assets/tracking_plugins/
-    # Flutter GPU 着色器包（全屏歌词「镜台」的真 3D 渲染）：hook/build.dart 每次构建用引擎自带
-    # impellerc 从 shaders/diorama.shaderbundle.json 编出，不入库（与引擎版本绑定）。
-    - build/shaderbundles/diorama.shaderbundle
 
   # 片段着色器（Impeller 编译期转 SPIR-V / MSL / GLSL）。
   # panorama_backdrop：首页「媒体库全景」的星空 + 中心光晕（lib/src/media/panorama/）。

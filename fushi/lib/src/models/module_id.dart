@@ -151,13 +151,14 @@ enum ModuleId {
     required bool isIOS,
     required bool isAndroid,
   }) => switch (this) {
-    // Stripped fork: disable manga, video, music, games, listening, and browse.
+    // Stripped fork: disable manga, video, music, games, listening, browse, and ai.
     ModuleId.manga ||
     ModuleId.video ||
     ModuleId.music ||
     ModuleId.games ||
     ModuleId.browse ||
-    ModuleId.listening => false,
+    ModuleId.listening ||
+    ModuleId.ai => false,
     // 通用 app 内浏览器不属于 App Store 受限能力（受限的在线漫画源动作由子页自己问
     // [StoreRestrictedCapability.onlineMangaSource]）；浏览器扩展子页另按
     // [browserExtensionSupportedOn] 只在桌面出现。
@@ -172,7 +173,6 @@ enum ModuleId {
     // Built-in sites are allowed on iOS; plugins keep their own store gate
     // ([StoreRestrictedCapability.trackingPlugins]).
     ModuleId.tracking ||
-    ModuleId.ai ||
     ModuleId.sync => true,
   };
 
@@ -190,7 +190,6 @@ enum ModuleId {
     ModuleId.web ||
     ModuleId.cardCreation ||
     ModuleId.services ||
-    ModuleId.ai ||
     ModuleId.sync => true,
     ModuleId.manga ||
     ModuleId.video ||
@@ -198,6 +197,7 @@ enum ModuleId {
     ModuleId.games ||
     ModuleId.browse ||
     ModuleId.listening ||
+    ModuleId.ai ||
     // Off by default; existing sign-ins turn it on once (see [tracking]).
     ModuleId.tracking => false,
   };

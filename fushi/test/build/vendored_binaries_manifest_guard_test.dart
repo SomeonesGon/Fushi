@@ -237,8 +237,10 @@ void main() {
         expect(shaOf('$dir/$name'), sha, reason: name);
       });
       expect(
-        byPath['third_party/ffmpeg_kit_next_flutter/android/libs/ffmpeg-kit-next.aar']?['group'],
-        'android',
+        byPath.containsKey(
+          'third_party/ffmpeg_kit_next_flutter/android/libs/ffmpeg-kit-next.aar',
+        ),
+        isFalse,
       );
     },
   );

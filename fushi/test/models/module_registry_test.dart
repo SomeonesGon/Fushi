@@ -70,11 +70,20 @@ void main() {
           isIOS: false,
           isAndroid: true,
         );
-        expect(onWindowsDesktop, isTrue, reason: 'Windows 桌面上全部模块都可用');
-        expect(onAndroid, isTrue, reason: '$id 在 Android 上可用（games 是串流接收端形态）');
+        final Set<ModuleId> disabledInFork = <ModuleId>{
+          ModuleId.manga,
+          ModuleId.video,
+          ModuleId.music,
+          ModuleId.games,
+          ModuleId.browse,
+          ModuleId.listening,
+          ModuleId.ai,
+        };
+        final bool expected = !disabledInFork.contains(id);
+        expect(onWindowsDesktop, expected, reason: 'fork Windows: $id');
+        expect(onAndroid, expected, reason: 'fork Android: $id');
       }
-      // games 处处可用，只是形态不同：Windows 本机库，其余平台串流接收端
-      // （形态断言见下面「games 的两种形态」）。
+      // Stripped fork disables games on all platforms.
       expect(
         ModuleId.games.availableOn(
           isWindows: false,
@@ -82,7 +91,7 @@ void main() {
           isIOS: false,
           isAndroid: false,
         ),
-        isTrue,
+        isFalse,
       );
       expect(
         ModuleId.games.availableOn(
@@ -91,7 +100,7 @@ void main() {
           isIOS: true,
           isAndroid: false,
         ),
-        isTrue,
+        isFalse,
       );
       // 浏览器模块五端都有（通用 app 内浏览不属于 App Store 受限能力）；其中的
       // 浏览器扩展子页仍是「电脑才有」。
@@ -136,7 +145,7 @@ void main() {
       }
     });
 
-    test('games 的两种形态：Windows 本机库，其余平台都是串流接收端', () {
+    test('games 的两种形态：Windows 本机库，其余平台都是串流接收端（fork 中已禁用）', () {
       expect(GamesModuleForm.on(isWindows: true), GamesModuleForm.localLibrary);
       expect(
         GamesModuleForm.on(isWindows: false),
@@ -154,7 +163,7 @@ void main() {
             isIOS: ios,
             isAndroid: android,
           ),
-          isTrue,
+          isFalse,
         );
       }
     });
@@ -180,7 +189,7 @@ void main() {
         isIOS: false,
         isAndroid: true,
       );
-      expect(android.isEnabled(ModuleId.games), isTrue);
+      expect(android.isEnabled(ModuleId.games), isFalse);
       expect(android.isEnabled(ModuleId.web), isTrue);
     });
 

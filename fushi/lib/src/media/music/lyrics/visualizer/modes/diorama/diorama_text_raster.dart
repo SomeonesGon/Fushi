@@ -16,7 +16,6 @@ library;
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:flutter_gpu/gpu.dart' as gpu;
 import 'package:material_ui/material_ui.dart';
 
 import 'package:fushi/src/media/music/lyrics/visualizer/modes/diorama/diorama_sequencer.dart';
@@ -77,19 +76,7 @@ class DioramaLineRaster {
   ui.Image? unitAtlas;
   ui.Image? glowAtlas;
 
-  /// GPU 模式的纹理（异步就绪；就绪前为 null）。
-  gpu.Texture? lineTexture;
-  gpu.Texture? unitTexture;
-  gpu.Texture? glowTexture;
-
-  /// GPU 纹理背后的图：纹理零拷贝共享它的存储，图要活得和纹理一样久。
-  final List<ui.Image> _gpuImages = <ui.Image>[];
-
   bool _disposed = false;
-
-  /// 某一层的 GPU 纹理（没就绪 / 没有这层时为 null）。
-  gpu.Texture? gpuTexture(bool glow, bool units) =>
-      glow ? glowTexture : (units ? unitTexture : lineTexture);
 
   void dispose() {
     if (_disposed) return;
@@ -97,31 +84,6 @@ class DioramaLineRaster {
     lineImage?.dispose();
     unitAtlas?.dispose();
     glowAtlas?.dispose();
-    lineTexture = null;
-    unitTexture = null;
-    glowTexture = null;
-    for (final ui.Image i in _gpuImages) {
-      i.dispose();
-    }
-    _gpuImages.clear();
-  }
-
-  /// 异步把 [pic] 变成 GPU 纹理交给 [assign]；栅格先被丢弃了就直接释放。
-  void _realizeGpu(
-    ui.Picture pic,
-    int w,
-    int h,
-    void Function(gpu.Texture texture) assign,
-  ) {
-    pic.toImage(w, h).then((ui.Image img) {
-      pic.dispose();
-      if (_disposed) {
-        img.dispose();
-        return;
-      }
-      _gpuImages.add(img);
-      assign(gpu.Texture.fromImage(gpu.gpuContext, img));
-    });
   }
 
   static const double _maxImageSide = 4000;
@@ -250,17 +212,9 @@ class DioramaLineRaster {
       atlasSize: unitPic == null ? null : Size(aw.toDouble(), ah.toDouble()),
     );
     if (forGpu) {
-      r._realizeGpu(linePic, lineW, lineH, (gpu.Texture t) {
-        r.lineTexture = t;
-      });
-      if (unitPic != null && glowPic != null) {
-        r._realizeGpu(unitPic, aw, ah, (gpu.Texture t) {
-          r.unitTexture = t;
-        });
-        r._realizeGpu(glowPic, aw, ah, (gpu.Texture t) {
-          r.glowTexture = t;
-        });
-      }
+      linePic.dispose();
+      unitPic?.dispose();
+      glowPic?.dispose();
     } else {
       r.lineImage = linePic.toImageSync(lineW, lineH);
       linePic.dispose();
