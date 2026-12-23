@@ -6,129 +6,6 @@ plugins {
     id "dev.flutter.flutter-gradle-plugin"
 }
 
-// Mihon / Aniyomi 扩展 ABI 守卫：minSdk 下限 + release dex 里扩展可见签名不得带 j$/（见文件头）。
-apply from: "extension_abi_guard.gradle"
-
-def mihonSourceApiCommit = "2e4a8e036cf08228d837c6276b45acd22b894ea3"
-def mihonSourceArchiveSha256 = "8e1c107ada250cf5286946b54ab15cc96e1369db6a3744afe99421a949ad292a"
-def mihonSourceArchive = layout.buildDirectory.file("downloads/mihon-${mihonSourceApiCommit}.zip")
-def mihonSourceOutput = layout.buildDirectory.dir("generated/mihonSourceApi")
-
-def sha256Of = { File file ->
-    def digest = java.security.MessageDigest.getInstance("SHA-256")
-    file.withInputStream { input ->
-        byte[] buffer = new byte[64 * 1024]
-        int count
-        while ((count = input.read(buffer)) > 0) {
-            digest.update(buffer, 0, count)
-        }
-    }
-    digest.digest().collect { String.format("%02x", it) }.join()
-}
-
-// The extension ABI is generated from an exact Apache-2.0 Mihon commit at
-// build time. It is never downloaded by the installed Android app. The archive
-// hash makes the generated source deterministic and fails closed on drift.
-def prepareMihonSourceApi = tasks.register("prepareMihonSourceApi") {
-    inputs.property("commit", mihonSourceApiCommit)
-    inputs.property("sha256", mihonSourceArchiveSha256)
-    outputs.dir(mihonSourceOutput)
-    doLast {
-        File archive = mihonSourceArchive.get().asFile
-        archive.parentFile.mkdirs()
-        if (!archive.exists() || sha256Of(archive) != mihonSourceArchiveSha256) {
-            new URL("https://github.com/mihonapp/mihon/archive/${mihonSourceApiCommit}.zip")
-                .withInputStream { input ->
-                    archive.withOutputStream { output -> output << input }
-                }
-        }
-        def actualSha = sha256Of(archive)
-        if (actualSha != mihonSourceArchiveSha256) {
-            archive.delete()
-            throw new GradleException("Mihon source archive SHA-256 mismatch: ${actualSha}")
-        }
-        File output = mihonSourceOutput.get().asFile
-        delete(output)
-        copy {
-            from zipTree(archive)
-            include "mihon-${mihonSourceApiCommit}/source-api/src/main/kotlin/**/*.kt"
-            eachFile { details ->
-                details.path = details.path.replaceFirst(
-                    "mihon-${mihonSourceApiCommit}/source-api/src/main/kotlin/",
-                    "",
-                )
-            }
-            includeEmptyDirs = false
-            into output
-        }
-    }
-}
-
-// Aniyomi (anime) extension ABI. The `eu.kanade.tachiyomi.animesource` sources
-// are vendored with the desktop sidecar (third_party/m_extension_server);
-// compiling the same files here keeps Android and the desktop sidecar on one
-// ABI. The sidecar build layers `overlay/` over `upstream_src/` (overlay wins),
-// and so does this task: the overlay holds Fushi's lib 14 + 16 + 17 union of
-// the ABI (`Video` with and without `memo`, hoster API, `SEpisode.fillermark`,
-// combined `getAnimeEpisodeUpdate`, ...) plus the shared host loader
-// `animesource/host/AnimeVideoLoader.kt` and the `torrentutils` helper that
-// extensions link against, and the host preference-snapshot rule
-// `mextensionserver/impl/HostPreferenceSnapshot.kt`. It is a plain copy of files already in the
-// repository: no download, no hash. The one file not shared is the lib-17
-// `animesource/model/HttpServer.kt`: the sidecar's extends NanoHTTPD, which
-// the app does not ship, so the app compiles its own (same FQCN) from
-// src/main/kotlin and the loader reports local-server videos as unplayable.
-// `util/lang/CoroutinesExtensions.kt` comes along because the anime sources
-// import `eu.kanade.tachiyomi.util.lang.awaitSingle`, which Mihon's source-api
-// does not provide (its awaitSingle lives in `eu.kanade.tachiyomi.util`).
-def aniyomiSourceRoot = rootProject.file("../../third_party/m_extension_server/upstream_src/server/src/main/kotlin")
-def aniyomiOverlayRoot = rootProject.file("../../third_party/m_extension_server/overlay/server/src/main/kotlin")
-def aniyomiOverlayJavaRoot = rootProject.file("../../third_party/m_extension_server/overlay/server/src/main/java")
-def aniyomiSourceOutput = layout.buildDirectory.dir("generated/aniyomiSourceApi")
-def prepareAniyomiSourceApi = tasks.register("prepareAniyomiSourceApi", Sync) {
-    File upstreamAnime = new File(aniyomiSourceRoot, "eu/kanade/tachiyomi/animesource")
-    File overlayAnime = new File(aniyomiOverlayRoot, "eu/kanade/tachiyomi/animesource")
-    // Same relative path in both trees: the overlay file replaces the upstream one.
-    List<String> overlaid = fileTree(overlayAnime).files.collect { File file ->
-        overlayAnime.toPath().relativize(file.toPath()).toString().replace('\\', '/')
-    }
-    from(upstreamAnime) {
-        into "eu/kanade/tachiyomi/animesource"
-        exclude overlaid
-    }
-    from(overlayAnime) {
-        into "eu/kanade/tachiyomi/animesource"
-        exclude "model/HttpServer.kt"
-    }
-    from(new File(aniyomiOverlayRoot, "eu/kanade/tachiyomi/torrentutils")) {
-        into "eu/kanade/tachiyomi/torrentutils"
-    }
-    from(new File(aniyomiOverlayJavaRoot, "eu/kanade/tachiyomi/torrentutils")) {
-        into "eu/kanade/tachiyomi/torrentutils"
-    }
-    from(new File(aniyomiSourceRoot, "eu/kanade/tachiyomi/util/lang")) {
-        into "eu/kanade/tachiyomi/util/lang"
-    }
-    // 源偏好快照的台账规则（「Drift 变了才写」，BUG-3520 / 第 3 批 M2a）：桌面 sidecar 与
-    // Android 原生宿主（MihonPreferenceBridge）共用这一份，改语义只改这一个文件。
-    // 源只给这一个文件，不给 impl 目录再 include：子 spec 的 include 会与下面父 spec 的
-    // `**/*.kt` 取并集，整个 impl 目录（依赖 NanoHTTPD / jackson / 日志库的 sidecar 代码）
-    // 都会被抄进来，app 编译失败。
-    from(new File(aniyomiOverlayRoot, "mextensionserver/impl/HostPreferenceSnapshot.kt")) {
-        into "mextensionserver/impl"
-    }
-    // 同理逐个文件给：漫画 / 视频详情合并规则（BUG-6270，桌面 MihonInvoker 与 Android
-    // MihonChannelHandler 共用）与阅读器能显示的页图格式（AppInfo.getSupportedImageMimeTypes）。
-    from(new File(aniyomiOverlayRoot, "mextensionserver/impl/HostDetailsMerge.kt")) {
-        into "mextensionserver/impl"
-    }
-    from(new File(aniyomiOverlayRoot, "mextensionserver/impl/HostReaderImageFormats.kt")) {
-        into "mextensionserver/impl"
-    }
-    include "**/*.kt", "**/*.java"
-    into aniyomiSourceOutput
-}
-
 def localProperties = new Properties()
 def localPropertiesFile = rootProject.file('local.properties')
 if (localPropertiesFile.exists()) {
@@ -250,8 +127,6 @@ android {
 
     sourceSets {
         main.java.srcDirs += 'src/main/kotlin'
-        main.java.srcDirs += mihonSourceOutput
-        main.java.srcDirs += aniyomiSourceOutput
         // 登记表里每个有 Android 产物的原生库：native/<库>/prebuilt/android/<abi>/ 下的 .so 随包。
         // 目录不存在时 Gradle 静默跳过，所以「必须有」不靠这里，靠下面的 checkFushiNativeLibs
         // （required: always 的库缺任一 ABI 即构建失败）。
@@ -442,20 +317,8 @@ dependencies {
     implementation 'com.google.android.gms:play-services-mlkit-text-recognition-chinese:16.0.1'
     implementation 'com.google.android.gms:play-services-mlkit-text-recognition-korean:16.0.1'
 
-    // Mihon extension host ABI/runtime. Versions follow M-Extension-Server
-    // v1.0.5.0 and current extensions-lib 1.4/1.6 expectations.
     implementation 'com.squareup.okhttp3:okhttp:5.3.2'
-    implementation 'com.squareup.okhttp3:okhttp-brotli:5.3.2'
-    implementation 'com.squareup.okhttp3:okhttp-zstd:5.3.2'
-    implementation 'org.jsoup:jsoup:1.22.2'
-    implementation 'io.reactivex:rxjava:1.3.8'
-    implementation 'io.reactivex:rxandroid:1.2.1'
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0'
-    implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0'
-    implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json-okio:1.11.0'
-    implementation 'org.jetbrains.kotlinx:kotlinx-serialization-protobuf:1.11.0'
-    implementation 'com.github.null2264.injekt:injekt-core:4135455a2a'
-    implementation 'com.github.zhanghai.quickjs-java:quickjs-android:547f5b1597'
     implementation 'androidx.preference:preference-ktx:1.2.1'
     implementation platform('androidx.compose:compose-bom:2026.05.00')
     implementation 'androidx.compose.runtime:runtime'
@@ -635,10 +498,6 @@ tasks.configureEach { task ->
         task.doLast {
             resignReleaseApksWithV1(task.outputDirectory.get().asFile)
         }
-    }
-    if (task.name.startsWith("compile") && task.name.endsWith("Kotlin")) {
-        task.dependsOn(prepareMihonSourceApi)
-        task.dependsOn(prepareAniyomiSourceApi)
     }
     // 缺库检查挂在「把 .so 收进包」的任务上（merge<Variant>JniLibFolders：每个出
     // APK / AAB 的变体都必经），不挂 preBuild：preBuild 连 JVM 单测

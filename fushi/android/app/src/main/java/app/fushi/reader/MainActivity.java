@@ -64,7 +64,6 @@ import androidx.documentfile.provider.DocumentFile;
 import com.ryanheise.audioservice.AudioServiceActivity;
 import android.content.Context;
 import android.content.res.Configuration;
-import app.fushi.reader.mihon.MihonChannelHandler;
 
 public class MainActivity extends AudioServiceActivity
         implements FushiEngineChannels.MainEngine, FushiEngineChannels.LookupImeMethodHandler {
@@ -84,7 +83,6 @@ public class MainActivity extends AudioServiceActivity
     private Activity context;
     private AnkiChannelHandler ankiChannelHandler;
     private TtsChannelHandler ttsChannelHandler;
-    private MihonChannelHandler mihonChannelHandler;
     // 系统画中画。持有 Activity，所以是实例而不是静态注册：onDestroy 要断开它，
     // onPictureInPictureModeChanged 要把系统的进出事件转发给它。
     private PictureInPictureChannelHandler pictureInPictureChannelHandler;
@@ -139,21 +137,6 @@ public class MainActivity extends AudioServiceActivity
         pictureInPictureChannelHandler = new PictureInPictureChannelHandler(context);
         musicOutputChannelHandler = new MusicOutputChannelHandler(context);
         nfcTagWriterChannelHandler = new NfcTagWriterChannelHandler(context);
-        // Manga extensions are an optional subsystem. Its constructor wires up
-        // Injekt, whose reified type resolution is only as sound as the R8 keep
-        // rules (a stale keep rule once made this throw on every launch and
-        // bricked the whole app). Nothing else in Fushi depends on it, so a
-        // failure here degrades to "manga extensions unavailable" instead of
-        // taking down startup: the Dart side already maps an unregistered
-        // channel to MihonRuntimeException('UNAVAILABLE').
-        try {
-            mihonChannelHandler = new MihonChannelHandler(getApplication());
-        } catch (Throwable e) {
-            mihonChannelHandler = null;
-            android.util.Log.e("fushi-mihon",
-                "Mihon runtime init failed; manga extensions disabled this session", e);
-        }
-
         StartupTrace.mark("activity-pre-super");
         super.onCreate(savedInstanceState);
 
@@ -284,10 +267,6 @@ public class MainActivity extends AudioServiceActivity
         SrsWriteRelay.detachMain(getFlutterEngine());
         if (ttsChannelHandler != null) {
             ttsChannelHandler.destroy();
-        }
-        if (mihonChannelHandler != null) {
-            mihonChannelHandler.destroy();
-            mihonChannelHandler = null;
         }
         // Activity 销毁后再往 Dart 侧 invoke 是对死引擎说话；置空后
         // notifyModeChanged 退化成安全 no-op。
@@ -831,13 +810,8 @@ public class MainActivity extends AudioServiceActivity
     @Override
     public MethodChannel.MethodCallHandler mihonHandler(
             @NonNull FlutterEngine flutterEngine, @NonNull MethodChannel channel) {
-        // 漫画扩展是可选子系统：Mihon 运行时这次初始化失败（见 onCreate）时，通道照样按
-        // 清单注册，只是一律答 UNAVAILABLE（Dart 侧映射成 MihonRuntimeException）。
-        if (mihonChannelHandler == null) {
-            return (call, result) -> result.error(
-                    "UNAVAILABLE", "Mihon runtime failed to initialise this session", null);
-        }
-        return mihonChannelHandler.attach(channel);
+        return (call, result) -> result.error(
+                "UNAVAILABLE", "Mihon extensions are disabled in this build", null);
     }
 
     @NonNull

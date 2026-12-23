@@ -151,27 +151,22 @@ enum ModuleId {
     required bool isIOS,
     required bool isAndroid,
   }) => switch (this) {
-    // 每个平台都有 games 模块，只是形态不同（见 [GamesModuleForm.on]）。
-    ModuleId.games => true,
-    // 「浏览」装的是发现页、三域在线扩展源与通用 torrent / 磁力下载器，都不能进
-    // App Store。判据不在这里写死，委托给合规边界的唯一真相源；各页签内的每个域
-    // 仍各自再问对应的 [StoreRestrictedCapability]，两处若各判各的就会分头漂移。
-    ModuleId.browse => StoreRestrictedCapability.downloads.availableOn(
-      isIOS: isIOS,
-    ),
+    // Stripped fork: disable manga, video, music, games, listening, and browse.
+    ModuleId.manga ||
+    ModuleId.video ||
+    ModuleId.music ||
+    ModuleId.games ||
+    ModuleId.browse ||
+    ModuleId.listening => false,
     // 通用 app 内浏览器不属于 App Store 受限能力（受限的在线漫画源动作由子页自己问
     // [StoreRestrictedCapability.onlineMangaSource]）；浏览器扩展子页另按
     // [browserExtensionSupportedOn] 只在桌面出现。
     ModuleId.web => true,
     ModuleId.home ||
     ModuleId.books ||
-    ModuleId.manga ||
-    ModuleId.video ||
-    ModuleId.music ||
     ModuleId.lookup ||
     // 复习不是 App Store 受限能力（纯本地数据 + 用户自己的同步后端），五端都有。
     ModuleId.srs ||
-    ModuleId.listening ||
     ModuleId.cardCreation ||
     ModuleId.services ||
     // Built-in sites are allowed on iOS; plugins keep their own store gate
@@ -191,18 +186,18 @@ enum ModuleId {
     ModuleId.srs ||
     ModuleId.home ||
     ModuleId.books ||
+    ModuleId.lookup ||
+    ModuleId.web ||
+    ModuleId.cardCreation ||
+    ModuleId.services ||
+    ModuleId.ai ||
+    ModuleId.sync => true,
     ModuleId.manga ||
     ModuleId.video ||
     ModuleId.music ||
     ModuleId.games ||
     ModuleId.browse ||
-    ModuleId.lookup ||
-    ModuleId.web ||
     ModuleId.listening ||
-    ModuleId.cardCreation ||
-    ModuleId.services ||
-    ModuleId.ai ||
-    ModuleId.sync => true,
     // Off by default; existing sign-ins turn it on once (see [tracking]).
     ModuleId.tracking => false,
   };
