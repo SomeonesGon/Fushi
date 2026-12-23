@@ -12,7 +12,6 @@ list(APPEND FLUTTER_PLUGIN_LIST
   gal
   gamepads_windows
   hotkey_manager_windows
-  media_kit_libs_windows_video
   permission_handler_windows
   record_windows
   screen_retriever_windows

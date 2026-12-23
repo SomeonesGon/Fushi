@@ -85,3 +85,37 @@ Prioritize mobile performance with minimal UI animations and zero glass blur by 
 ### Verification
 - `/home/someone/flutter/bin/dart format` on all 4 modified Dart files — pass (0 changed).
 - `/home/someone/flutter/bin/flutter test test/widgets/fushi_glass_material_test.dart --no-pub` — pass (23/23).
+
+## 2026-12-23 — Phase 2 Performance: Strip Unused Assets/Shaders, `media_kit`, and `flutter_onnxruntime`/`fushi_asr_*`
+
+- **Pseudonym:** Bene Gesserit
+- **Model:** Gemini Helium (Medium)
+- **Status:** `COMPLETED`
+- **Branch / Base Commit:** `feature/strip-bloat-and-fork-release` (`0999c78c2e`)
+
+### Goal
+Reduce APK size and RAM by stripping unused assets/shaders in `fushi/pubspec.yaml` and checking/removing `media_kit` (`libmpv` + bluray jars), `just_audio_media_kit`, `flutter_onnxruntime`, and `fushi_asr_*` while keeping `just_audio`, books, dictionaries, Anki, and sync intact.
+
+### Planned Steps
+- [x] Audit references to unused assets & fragment shaders in `fushi/lib/` and `fushi/test/`
+- [x] Audit references to `media_kit` / `media_kit_video` / `just_audio_media_kit`
+- [x] Audit references to `flutter_onnxruntime` / `fushi_asr_*`
+- [x] Strip unused assets/shaders in `fushi/pubspec.yaml`
+- [x] Strip `media_kit_libs_video` (+ guard `MediaKit.ensureInitialized` on mobile) and `flutter_onnxruntime` (stub 2 Dart files)
+- [x] Run `flutter pub get` + affected tests, commit, and hand off
+
+### Changes Made
+- `fushi/pubspec.yaml` — Removed `media_kit_libs_video` (`libmpv` + `bluray-menu` jars), `flutter_onnxruntime`, all 6 fragment shaders (`panorama_backdrop`, `music_backdrop_pixi`, `page_curl`, `visualizer_sonnet_post`, `visualizer_bg_latent`, `lumiere_light_field`), and unused asset bundles (`assets/attribution/tmdb/logo_tmdb.png`, `assets/browser_extension/` ~4.3 MB, `assets/web_video/`, `assets/web_comic/`, `assets/gamepad/` ~216 KB, `assets/lnreader/` ~516 KB, `assets/tracking_plugins/`).
+- `pubspec.yaml` — Removed `dependency_overrides.flutter_onnxruntime` so `flutter_onnxruntime` is fully dropped from the lockfile and plugin registrants.
+- `fushi/lib/src/onnx/onnx_inference_ort.dart`, `fushi/lib/src/ocr/ocr_inference_ort.dart` — Stubbed `OrtOnnxSessionFactory` and `OrtOcrSessionFactory` without `package:flutter_onnxruntime`.
+- `fushi/lib/main.dart` — Guarded `JustAudioMediaKit` / `MediaKit.ensureInitialized()` / `useNativePortWakeup(...)` with `if (!Platform.isAndroid && !Platform.isIOS)` (dictionary/Anki audio uses native `just_audio` ExoPlayer/AVPlayer), and commented out `LiquidGlassWidgets.initialize(...)` shader pre-warming on startup.
+- `pubspec.lock` and generated plugin registrants — Updated by `flutter pub get` (dropped `media_kit_libs_linux`, `media_kit_libs_video`, `flutter_onnxruntime`).
+
+### Remaining / Handoff Notes
+- Ready to push to `origin/feature/strip-bloat-and-fork-release`, which will automatically trigger the Android APK (`release.yml`) and desktop/Apple (`release-desktop.yml`) builds.
+- Optional Phase 3 (only after inspecting real APK size & phone lookup speed): remove `fushi_aacs` (Blu-ray decryption inside `native/fushidicts/CMakeLists.txt`) and optional `fushi_torrent`.
+
+### Verification
+- `/home/someone/flutter/bin/dart format` on `onnx_inference_ort.dart`, `ocr_inference_ort.dart`, `main.dart` — pass (0 changed).
+- `/home/someone/flutter/bin/flutter pub get` — pass (dropped `media_kit_libs_linux`, `media_kit_libs_video`, `flutter_onnxruntime`).
+- `/home/someone/flutter/bin/flutter test test/models/module_registry_test.dart test/models/app_model_database_session_test.dart test/models/anki_integration_dialog_test.dart test/anki/anki_models_test.dart --no-pub` — pass (54/54).

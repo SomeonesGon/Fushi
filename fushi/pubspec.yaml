@@ -220,11 +220,11 @@ dependencies:
   bonsoir: ^7.1.1
   media_kit: ^1.2.6
   media_kit_video: ^2.0.1
-  media_kit_libs_video: ^1.0.7
+  # Stripped in this fork to drop libmpv + bluray-menu native libs from the APK.
+  # media_kit_libs_video: ^1.0.7
   web_socket_channel: ^3.0.0
-  # 移动端（Android / iOS）ONNX Runtime 插件后端；桌面三端走 fushi_asr_onnx_ffi（见上）。
-  # vendored fork 只保留移动端平台，见 third_party/flutter_onnxruntime/PATCHES.md。
-  flutter_onnxruntime: ^1.8.3
+  # Stripped in this fork to drop ONNX Runtime native libs from mobile APKs.
+  # flutter_onnxruntime: ^1.8.3
   hotkey_manager: ^0.2.3
   screen_retriever: ^0.2.0
   window_manager: ^0.5.1
@@ -296,51 +296,23 @@ flutter:
   uses-material-design: true
 
   assets:
-    # TMDB 官方 logo（合约署名素材）。逐文件登记而非整目录，是为了只打包实际渲染
-    # 的 PNG，把同目录的矢量原图 blue_square_1.svg（provenance 真相源）与 README.md
-    # （来源/哈希/禁改说明 + 栅格化配方）留在仓库里、不进应用包。
-    - assets/attribution/tmdb/logo_tmdb.png
     # 内置 AnkiConnect 插件包（新手引导「一键安装插件」解压进 Anki 的
     # addons21；来源/许可见 assets/licenses/anki-connect.txt）。
     - assets/anki/
-    - assets/browser_extension/
-    - assets/browser_extension/vendor/
-    - assets/browser_extension/locales/
-    # 内置网页播放器（WebView2 站点播放）主世界胶水；站点 bridge / 字幕 provider 复用
-    # 上面的扩展镜像（同一份文件，见 lib/src/media/video/web_video_bridge.dart）。
-    - assets/web_video/
     - assets/web_browser/
-    # 网页漫画：注入漫画站章节页的扫图脚本 + 站点规则（lib/src/media/manga/web/）。
-    - assets/web_comic/
-    - assets/gamepad/xbox/
-    - assets/gamepad/playstation/
-    - assets/gamepad/switch/
     - assets/fonts/
     - assets/licenses/
     # 原生依赖（Rust crate + C/C++ 库）许可汇编，tool/native_licenses.dart 生成。
     - assets/licenses/native/
-    # 小说在线源（LNReader 插件）宿主：lnreader_libs.js 由 tool/lnreader/ 重建。
-    - assets/lnreader/
     - assets/meta/
     - assets/popup/
     - assets/reader_engine/
     - assets/transforms/
     - assets/transforms/i18n/
-    # 内置追踪插件（Bangumi）打好的包；源码在仓库根 plugins/tracking/bangumi/，
-    # 与包不一致时 test/build/bundled_tracking_plugin_asset_guard_test.dart 判红。
-    - assets/tracking_plugins/
 
-  # 片段着色器（Impeller 编译期转 SPIR-V / MSL / GLSL）。
-  # panorama_backdrop：首页「媒体库全景」的星空 + 中心光晕（lib/src/media/panorama/）。
-  # music_backdrop_pixi：歌词页 Pixi 流体背景（music_lyrics_backdrop.dart）。
-  shaders:
-    - shaders/panorama_backdrop.frag
-    - shaders/music_backdrop_pixi.frag
-    - shaders/page_curl.frag
-    - shaders/visualizer_sonnet_post.frag
-    - shaders/visualizer_bg_latent.frag
-    # 绘光光场（folia light/lightFieldShader.ts）。
-    - shaders/lumiere_light_field.frag
+  # Fragment shaders removed in this performance-focused e-reader fork:
+  # panorama_backdrop, music_backdrop_pixi, page_curl, visualizer_sonnet_post,
+  # visualizer_bg_latent, lumiere_light_field.
 
   # M3E 语义图标（lib/src/utils/fushi_icons.dart）：Material Symbols Rounded 可变字体
   # 的子集，由 tool/icons/gen_fushi_symbols.py 生成。线框 / 实心各一个字族——选中态在

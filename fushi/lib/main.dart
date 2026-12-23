@@ -653,25 +653,20 @@ void main([List<String> args = const <String>[]]) {
         }
       }
       StartupTimeline.mark('window-icon');
-      JustAudioMediaKit.title = 'Fushi';
-      // 关闭 pitch-shift 控制（默认 true）。开启时 media_kit 的 setRate 会在每次调速时
-      // 重写 mpv 的 `af` 音频滤镜图（scaletempo:scale=…）；在 Windows 上播放过程中反复
-      // 重配滤镜图会触发 libmpv 进程级崩溃（有声书拖动倍速闪退，BUG-070）。本 app 从不
-      // 调用 setPitch（无变调 UI），关掉后调速改走 mpv 原生 `speed` 属性（稳定，不重配
-      // 滤镜图），mpv 默认 `audio-pitch-correction=yes` 仍保留音高 → 有声书加速不变调。
-      JustAudioMediaKit.pitch = false;
-      JustAudioMediaKit.ensureInitialized();
-      MediaKit.ensureInitialized();
-      // BUG-5413：libmpv 的唤醒回调改走 Dart 端口（fushi_compute 的 `ffc_port_wakeup`），不再给 libmpv
-      // 一个随 isolate 销毁的 NativeCallable。Android 上 audio_service 会在 Activity 走后销毁引擎、进程
-      // 留在后台，libmpv 核心线程再唤醒已删的 callable，VM 就 abort 整个进程（反馈 Wgbo462Sfc）。
-      // 必须在建任何播放器之前。
-      useNativePortWakeup(fushiComputePortWakeup());
-      // 液态玻璃材质的着色器预热：只把 FragmentProgram 读进内存，免得第一次打开
-      // 弹层时闪一帧占位。纯 IO、与启动无依赖，后台跑不挡首帧；没开 liquid 档的
-      // 用户也只是多读几个着色器文件。
+      // Skip media_kit / libmpv initialization on mobile in this stripped fork:
+      // media_kit_libs_video was removed to shrink the APK, and dictionary/Anki
+      // audio uses native just_audio (ExoPlayer / AVPlayer).
+      if (!Platform.isAndroid && !Platform.isIOS) {
+        JustAudioMediaKit.title = 'Fushi';
+        JustAudioMediaKit.pitch = false;
+        JustAudioMediaKit.ensureInitialized();
+        MediaKit.ensureInitialized();
+        useNativePortWakeup(fushiComputePortWakeup());
+      }
       StartupTimeline.mark('media-kit');
-      unawaited(LiquidGlassWidgets.initialize(enablePerformanceMonitor: false));
+      // Liquid glass is off by default in this performance-focused fork; skip
+      // shader pre-warming on startup.
+      // unawaited(LiquidGlassWidgets.initialize(enablePerformanceMonitor: false));
 
       // BUG-1015 的查词播放器冷启动静音预热**不在启动路径**（BUG-1690）：预热要在真实
       // 音频输出设备上开渲染流，启动即预热会打断其他 app 正在播的音乐（iOS 激活音频会话

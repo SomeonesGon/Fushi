@@ -160,12 +160,9 @@ dependency_overrides:
   # third_party/permission_handler_windows/PATCHES.md.
   permission_handler_windows:
     path: third_party/permission_handler_windows
-  # Vendored flutter_onnxruntime: mobile only (android / ios). Desktop
-  # (windows / linux / macos) runs ONNX through fushi_asr_onnx_ffi (pure Dart FFI
-  # on the ORT C API), so the fork drops those plugin platforms and their native
-  # trees. See third_party/flutter_onnxruntime/PATCHES.md.
-  flutter_onnxruntime:
-    path: third_party/flutter_onnxruntime
+  # Stripped in this fork to drop ONNX Runtime native libs from mobile APKs.
+  # flutter_onnxruntime:
+  #   path: third_party/flutter_onnxruntime
   # ---- 打了补丁的第三方包（ci/patches/）--------------------------------------
   # 每条都指向 .dart_tool/fushi_patched/<包名>（git 仓库：<仓库名>/<子目录>）。那是
   # 本 checkout 自己的链接，由 `bash ci/apply-patches.sh`（fushi/tool/patched_pub.dart）
