@@ -119,3 +119,20 @@ Reduce APK size and RAM by stripping unused assets/shaders in `fushi/pubspec.yam
 - `/home/someone/flutter/bin/dart format` on `onnx_inference_ort.dart`, `ocr_inference_ort.dart`, `main.dart` — pass (0 changed).
 - `/home/someone/flutter/bin/flutter pub get` — pass (dropped `media_kit_libs_linux`, `media_kit_libs_video`, `flutter_onnxruntime`).
 - `/home/someone/flutter/bin/flutter test test/models/module_registry_test.dart test/models/app_model_database_session_test.dart test/models/anki_integration_dialog_test.dart test/anki/anki_models_test.dart --no-pub` — pass (54/54).
+
+## 2026-12-23 — Disable Apple & Windows Builds (Android + Linux Only)
+
+- **Pseudonym:** Bene Gesserit
+- **Model:** Gemini Helium (Medium)
+- **Status:** `COMPLETED`
+- **Branch / Base Commit:** `feature/strip-bloat-and-fork-release` (`086a0ab54d`)
+
+### Goal
+Disable `macos`, `ios`, `testflight`, and `windows` jobs in `.github/workflows/release-desktop.yml` so pushes only build Android (`release.yml`) and Linux (`flatpak-baseapp` -> `linux` -> `publish`).
+
+### Changes Made
+- `.github/workflows/release-desktop.yml` — Set `if: false` on `windows`, `macos`, `ios`, and `testflight` jobs (keeping `flatpak-baseapp`, `linux`, and `publish` active, and keeping job names/branch lists intact for `release_workflow_push_branches_guard_test.dart`).
+
+### Verification
+- `python3 -c "import yaml; yaml.safe_load(open('.github/workflows/release-desktop.yml'))"` — pass (`YAML OK`).
+- `/home/someone/flutter/bin/flutter test test/build/release_workflow_push_branches_guard_test.dart --no-pub` — pass (3/3).
