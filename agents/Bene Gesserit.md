@@ -136,3 +136,29 @@ Disable `macos`, `ios`, `testflight`, and `windows` jobs in `.github/workflows/r
 ### Verification
 - `python3 -c "import yaml; yaml.safe_load(open('.github/workflows/release-desktop.yml'))"` — pass (`YAML OK`).
 - `/home/someone/flutter/bin/flutter test test/build/release_workflow_push_branches_guard_test.dart --no-pub` — pass (3/3).
+
+## 2026-12-23 — Phase 3 CI Speed & Native Trim: Skip Upstream Test Jobs, `libtorrent`, and `fushi_aacs`
+
+- **Pseudonym:** Bene Gesserit
+- **Model:** Gemini Helium (Medium)
+- **Status:** `COMPLETED`
+- **Branch / Base Commit:** `feature/strip-bloat-and-fork-release` (`4e0026fafb`)
+
+### Goal
+Cut GitHub Actions Android build time dramatically and drop Blu-ray decryption (`fushi_aacs`) + embedded `libtorrent` cross-compilation while keeping Android + Linux builds, books, all dictionaries, Anki, and sync intact.
+
+### Planned Steps
+- [x] Disable `host-test-libs`, `suite-timings-pick`, `tests`, `suite-timings`, and `publish-settings-catalog` in `.github/workflows/release.yml`
+- [x] Skip `libtorrent` vcpkg Android cross-compile/verify/save steps in `.github/workflows/_build-android.yml`
+- [x] Remove `fushi_aacs` from `native/fushidicts/CMakeLists.txt` and `native/crates.json`
+- [x] Validate YAML/JSON, check `fushi/android/app/build.gradle` has no hard failure, commit, and hand off
+
+### Changes Made
+- `.github/workflows/release.yml` — Set `if: false` on `host-test-libs`, `suite-timings-pick`, `tests`, `suite-timings`, and `publish-settings-catalog`; updated `publish-android` to `needs: [build]` so it publishes cleanly without `tests`.
+- `.github/workflows/_build-android.yml` — Set `if: false` on `torrent_store`, `vcpkg_downloads_cache`, `vcpkg_archives_cache`, `torrent_build`, `torrent_verify`, and `Save libtorrent Android .so to native artifact store` (~7 min saved on cold build).
+- `native/fushidicts/CMakeLists.txt` — Removed the Android `add_subdirectory(.../fushi_aacs)` block.
+- `native/crates.json` — Removed the `android` platform entry for `fushi_aacs`.
+
+### Verification
+- `python3` YAML/JSON validation of `release.yml`, `_build-android.yml`, and `native/crates.json` — pass (`ALL VALIDATION OK`).
+- `python3 tool/native_crates.py check` — pass (exit 0).

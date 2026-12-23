@@ -254,8 +254,7 @@
       "build": {},
       "platforms": {
         "windows": { "artifact": "libaacs.dll", "required": "always", "bundled_by": "fushi/windows/CMakeLists.txt (add_subdirectory)" },
-        "macos": { "artifact": "libaacs.dylib", "required": "always", "bundled_by": "fushi/macos/bundle_fushi_aacs.sh (built from source in the Xcode phase)" },
-        "android": { "artifact": "libfushi_aacs.so", "required": "always", "bundled_by": "native/fushidicts/CMakeLists.txt (built from source by the gradle externalNativeBuild, every ABI)" }
+        "macos": { "artifact": "libaacs.dylib", "required": "always", "bundled_by": "fushi/macos/bundle_fushi_aacs.sh (built from source in the Xcode phase)" }
       }
     },
     {
