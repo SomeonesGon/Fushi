@@ -28,3 +28,30 @@ Continue from Emperor's handoff on `feature/strip-bloat-and-fork-release`: audit
 - `git grep -n "package:hooks/\|package:flutter_gpu\|package:ffmpeg_kit\|package:flutter_webrtc" fushi/lib/ fushi/tool/` — 0 matches.
 - `/home/someone/flutter/bin/dart fushi/tool/gen_shader_bundles.dart` — pass (`gen_shader_bundles: skipped (Flutter GPU shader bundles removed in this fork)`).
 - `/home/someone/flutter/bin/dart format --output=none --set-exit-if-changed fushi/tool/gen_shader_bundles.dart` — pass (0 changed).
+
+## 2026-12-23 — Enable Automatic Package Builds on `feature/strip-bloat-and-fork-release`
+
+- **Pseudonym:** Bene Gesserit
+- **Model:** Gemini Helium (Medium)
+- **Status:** `COMPLETED`
+- **Branch / Base Commit:** `feature/strip-bloat-and-fork-release` (`eeed9a99e4`)
+
+### Goal
+Enable automatic builds of all packages (Android APK + Windows/macOS/iOS/Linux desktop/Apple artifacts) on push to `feature/strip-bloat-and-fork-release`.
+
+### Planned Steps
+- [x] Add `'feature/strip-bloat-and-fork-release'` to `push.branches` in both `.github/workflows/release.yml` and `.github/workflows/release-desktop.yml` (keeping them identical for `release_workflow_push_branches_guard_test.dart`)
+- [x] Verify `fushi/test/build/release_workflow_push_branches_guard_test.dart` passes
+- [x] Commit locally and hand off `git push` command
+
+### Changes Made
+- `.github/workflows/release.yml` — Added `'feature/strip-bloat-and-fork-release'` to `on.push.branches`.
+- `.github/workflows/release-desktop.yml` — Added `'feature/strip-bloat-and-fork-release'` to `on.push.branches`.
+
+### Remaining / Handoff Notes
+- `release-server.yml` is a `workflow_call` workflow intended only for the separate `hajisensai/fushi-server` repo and was left unchanged.
+- `build-multiplatform.yml` is the PR/nightly CI check matrix (not release packages) and was left unchanged to avoid duplicate builds.
+- Remember that `release-desktop.yml` also covers Apple/Windows/Linux, so some jobs may require their respective fork secrets if enabled.
+
+### Verification
+- `/home/someone/flutter/bin/flutter test test/build/release_workflow_push_branches_guard_test.dart --no-pub` — pass (3/3).

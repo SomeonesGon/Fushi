@@ -20,7 +20,7 @@ on:
   # 守卫：fushi/test/build/release_workflow_path_filter_guard_test.dart（清单与实际
   # 调用的 tool/ 脚本逐个对账）。
   push:
-    branches: ['main', 'develop']
+    branches: ['main', 'develop', 'feature/strip-bloat-and-fork-release']
     paths:
       - 'fushi/**'
       - 'packages/**'

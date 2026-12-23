@@ -26,7 +26,7 @@ on:
     #
     # 不变式守卫：fushi/test/build/release_workflow_push_branches_guard_test.dart
     # ——两条发布 workflow 产出的平台集合不相交，所以它们的 push 分支清单必须一致。
-    branches: ['main', 'develop']
+    branches: ['main', 'develop', 'feature/strip-bloat-and-fork-release']
     # 2026-09-30 精简 CI：push 路径 = 本 workflow 真正读到的文件，逐个列出（同
     # release.yml 顶部注释）。以前挂整个 `tool/**` 与 `.github/workflows/**`，改
     # tool/bug.dart 或任何一条别的 workflow 都会在 develop 上跑一整轮桌面/Apple 发布。
